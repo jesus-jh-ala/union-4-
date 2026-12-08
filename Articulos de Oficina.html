@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Gestiona Me_articulos de oficina</title>
+    <link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+    <h1>2. Articulos de oficina y negocios</h1>
+
+    <aside class="carrito-panel">
+        <h3>Carrito de compras (<span id="contador-bolsa">0</span>)</h3>
+        <div id="lista-bolsa"></div>
+        <div class="resumen-bolsa">
+            <strong>Total: <span id="total-bolsa">$0.00</span></strong>
+            <button type="button" class="btn-comprar-ahora" onclick="irAComprar()">Comprar</button>
+        </div>
+    </aside>
+
+    <div id="galeria-oficina" class="contenedor-galeria"></div>
+
+    <div id="visor-modal" class="modal" onclick="cerrarModal()">
+        <span class="cerrar">&times;</span>
+        <img id="imagen-grande" class="contenido-modal">
+        <p id="titulo-imagen"></p>
+    </div>
+
+    <br>
+    
+    <br>
+    <a href="index.html"><b><i>Regresar al inicio</i></b></a>
+
+    <script src="galeria.js"></script>
+</body>
+</html>

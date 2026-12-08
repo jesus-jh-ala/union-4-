@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Comprar</title>
+    <link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+    <h1>Comprar</h1>
+
+    <section class="resumen-previo">
+        <h2>Productos en tu bolsa</h2>
+        <div id="resumen-productos"></div>
+        <p class="total-previo"><strong>Total a pagar: <span id="total-previo">$0.00</span></strong></p>
+    </section>
+
+    <form id="formulario-compra" class="formulario-compra">
+        <label for="nombre">Nombre completo:</label>
+        <input type="text" id="nombre" required placeholder="Chuky Alonso Lopez">
+
+        <label for="correo">Correo:</label>
+        <input type="email" id="correo" required placeholder="chukyy@correo.com">
+
+        <label for="numero">Número:</label>
+        <input type="tel" id="numero" required placeholder="5512345678">
+
+        <label for="direccion">Dirección:</label>
+        <input type="text" id="direccion" required placeholder="calle, número, colonia, ciudad">
+
+        <label for="pago">Forma de pago:</label>
+        <select id="pago" required>
+            <option value="">Selecciona una opción</option>
+            <option value="Efectivo">Efectivo</option>
+            <option value="Tarjeta de débito / crédito">Tarjeta de débito / crédito</option>
+            <option value="Transferencia bancaria">Transferencia bancaria</option>
+        </select>
+
+        <div id="campo-efectivo" style="display: none;">
+            <label for="monto-efectivo">¿Con cuánto vas a pagar en efectivo?</label>
+            <input type="number" id="monto-efectivo" min="0" step="0.01" placeholder="Ej. 200.00">
+            <p id="estado-efectivo"></p>
+        </div>
+
+        <button type="submit" class="btn-comprar-ahora">comprar</button>
+    </form>
+
+    <div id="ticket-final" class="ticket-box" style="display: none;"></div>
+
+    <br>
+   
+    <br>
+    <link rel="stylesheet" href="estilos.css">
+    <a href="index.html"><b><i>Regresar al inicio</i></b></a>
+     <br>
+
+    <script>
+        const bolsaCompra = JSON.parse(localStorage.getItem("bolsaPapeleria")) || [];
+        const resumenDiv = document.getElementById("resumen-productos");
+        const totalPrevioEl = document.getElementById("total-previo");
+
+        function renderResumenPrevio() {
+            if (bolsaCompra.length === 0) {
+                resumenDiv.innerHTML = "<p>No hay artículos en la bolsa.</p>";
+                totalPrevioEl.textContent = "$0.00";
+                return;
+            }
+
+            let html = "<ul class='lista-ticket'>";
+            let total = 0;
+
+            bolsaCompra.forEach(item => {
+                const subtotal = item.precio * item.cantidad;
+                total += subtotal;
+                html += `<li>${item.cantidad} x ${item.nombre} ($${item.precio.toFixed(2)} c/u) = <strong>$${subtotal.toFixed(2)}</strong></li>`;
+            });
+
+            html += "</ul>";
+            resumenDiv.innerHTML = html;
+            totalPrevioEl.textContent = `$${total.toFixed(2)}`;
+        }
+
+        const selectPago = document.getElementById("pago");
+        const campoEfectivo = document.getElementById("campo-efectivo");
+        const inputEfectivo = document.getElementById("monto-efectivo");
+        const estadoEfectivo = document.getElementById("estado-efectivo");
+
+        function obtenerTotalActual() {
+            return bolsaCompra.reduce((acc, item) => acc + (item.precio * item.cantidad), 0);
+        }
+
+        function evaluarEfectivo() {
+            if (selectPago.value !== "Efectivo") {
+                estadoEfectivo.textContent = "";
+                return true;
+            }
+
+            const total = obtenerTotalActual();
+            const pagado = parseFloat(inputEfectivo.value);
+
+            if (isNaN(pagado) || pagado <= 0) {
+                estadoEfectivo.textContent = "Introduce la cantidad con la que vas a pagar.";
+                return false;
+            }
+
+            if (pagado < total) {
+                const faltante = (total - pagado).toFixed(2);
+                estadoEfectivo.textContent = `No es suficiente. Te faltan $${faltante}.`;
+                return false;
+            }
+
+            const cambio = (pagado - total).toFixed(2);
+            estadoEfectivo.textContent = `Monto suficiente. Tu cambio es de $${cambio}.`;
+            return true;
+        }
+
+        selectPago.addEventListener("change", function () {
+            if (this.value === "Efectivo") {
+                campoEfectivo.style.display = "block";
+                inputEfectivo.required = true;
+                evaluarEfectivo();
+            } else {
+                campoEfectivo.style.display = "none";
+                inputEfectivo.required = false;
+                inputEfectivo.value = "";
+                estadoEfectivo.textContent = "";
+            }
+        });
+
+        inputEfectivo.addEventListener("input", evaluarEfectivo);
+
+        document.getElementById("formulario-compra").addEventListener("submit", function (e) {
+            e.preventDefault();
+
+            if (bolsaCompra.length === 0) {
+                alert("Tu bolsa está vacía.");
+                return;
+            }
+
+            const nombre = document.getElementById("nombre").value.trim();
+            const correo = document.getElementById("correo").value.trim();
+            const numero = document.getElementById("numero").value.trim();
+            const direccion = document.getElementById("direccion").value.trim();
+            const pago = document.getElementById("pago").value;
+
+            let totalFinal = 0;
+            let detalleArticulos = "";
+
+            bolsaCompra.forEach(item => {
+                const subtotal = item.precio * item.cantidad;
+                totalFinal += subtotal;
+                detalleArticulos += `<li>${item.cantidad} x ${item.nombre} ($${item.precio.toFixed(2)} c/u) = <strong>$${subtotal.toFixed(2)}</strong></li>`;
+            });
+
+            let infoEfectivoHTML = "";
+            if (pago === "Efectivo") {
+                const montoDado = parseFloat(inputEfectivo.value);
+                if (isNaN(montoDado) || montoDado < totalFinal) {
+                    const falta = isNaN(montoDado) ? totalFinal.toFixed(2) : (totalFinal - montoDado).toFixed(2);
+                    alert(`El efectivo ingresado no es suficiente. Te faltan $${falta}.`);
+                    return;
+                }
+                const cambioFinal = (montoDado - totalFinal).toFixed(2);
+                infoEfectivoHTML = `
+                    <p><strong>Efectivo recibido:</strong> $${montoDado.toFixed(2)}</p>
+                    <p><strong>Cambio:</strong> $${cambioFinal}</p>
+                `;
+            }
+
+            const ticketDiv = document.getElementById("ticket-final");
+            ticketDiv.innerHTML = `
+                <h2>Ticket de compra</h2>
+                <p><strong>Nombre completo:</strong> ${nombre}</p>
+                <p><strong>Correo:</strong> ${correo}</p>
+                <p><strong>Número:</strong> ${numero}</p>
+                <p><strong>Dirección:</strong> ${direccion}</p>
+                <p><strong>Forma de pago:</strong> ${pago}</p>
+                ${infoEfectivoHTML}
+                <hr>
+                <h3>Artículos comprados:</h3>
+                <ul class="lista-ticket">${detalleArticulos}</ul>
+                <p class="total-ticket"><strong>Precio total: $${totalFinal.toFixed(2)}</strong></p>
+            `;
+
+            ticketDiv.style.display = "block";
+
+            localStorage.removeItem("bolsaPapeleria");
+            bolsaCompra.length = 0;
+            this.reset();
+
+            campoEfectivo.style.display = "none";
+            inputEfectivo.required = false;
+            estadoEfectivo.textContent = "";
+
+            renderResumenPrevio();
+        });
+
+        renderResumenPrevio();
+    </script>
+</body>
+</html>
